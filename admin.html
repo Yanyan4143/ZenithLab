@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zenith Labs</title>
+    <link rel="icon" href="ouroboros.png" type="image/png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Security Headers (Note: Some headers like frame-ancestors and X-Frame-Options only work via HTTP headers) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com https://supabase.co https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https://supabase.co ws://localhost:4000 http://localhost:4000 https://cdn.jsdelivr.net https://accounts.google.com;">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-XSS-Protection" content="1; mode=block">
+    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Permissions-Policy" content="geolocation=(), microphone=(), camera=(), payment=()">
+<style>
+    .hardware-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+        min-height: 280px;
+    }
+    
+    .hardware-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .hardware-card.connected {
+        border-color: #28a745 !important;
+        background-color: #f8fff9 !important;
+    }
+    
+    .hardware-card.disconnected {
+        border-color: #dc3545 !important;
+        background-color: #fff8f8 !important;
+    }
+    
+    .badge.bg-success {
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.7; }
+        100% { opacity: 1; }
+    }
+    
+    .hardware-status-table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+    
+    .hardware-status-table td {
+        vertical-align: middle;
+        font-size: 0.9rem;
+    }
+</style>
+</head>
+<body>
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <h1>Zenith Labs - Admin</h1>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-success btn-sm" id="export-data-btn">Export Data</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" id="logout-tab" onclick="logout()">Logout</button>
+            </div>
+        </div>
+        <div id="admin-alert-container" class="mb-2"></div>
+        <div class="d-flex align-items-center mb-2 mt-1 justify-content-between justify-content-lg-end">
+            <button type="button" class="btn btn-outline-secondary btn-sm d-lg-none me-2" id="adminTabsToggle">
+                ☰ Menu
+            </button>
+        </div>
+        <ul class="nav nav-tabs flex-wrap mt-2" id="adminTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="dashboard-tab" data-bs-toggle="tab" data-bs-target="#dashboard" type="button" role="tab" aria-controls="dashboard" aria-selected="true">Dashboard</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="inventory-tab" data-bs-toggle="tab" data-bs-target="#inventory" type="button" role="tab" aria-controls="inventory" aria-selected="false">Inventory</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="suppliers-tab" data-bs-toggle="tab" data-bs-target="#suppliers" type="button" role="tab" aria-controls="suppliers" aria-selected="false">Suppliers</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="sales-journal-tab" data-bs-toggle="tab" data-bs-target="#sales-journal" type="button" role="tab" aria-controls="sales-journal" aria-selected="false">Sales</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="expense-journal-tab" data-bs-toggle="tab" data-bs-target="#expense-journal" type="button" role="tab" aria-controls="expense-journal" aria-selected="false">Expense</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="general-journal-tab" data-bs-toggle="tab" data-bs-target="#general-journal" type="button" role="tab" aria-controls="general-journal" aria-selected="false">General</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="top-selling-tab" data-bs-toggle="tab" data-bs-target="#top-selling" type="button" role="tab" aria-controls="top-selling" aria-selected="false">Top Selling</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="audit-logs-tab" data-bs-toggle="tab" data-bs-target="#audit-logs" type="button" role="tab" aria-controls="audit-logs" aria-selected="false">Audit</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="void-item-tab" data-bs-toggle="tab" data-bs-target="#void-item" type="button" role="tab" aria-controls="void-item" aria-selected="false">Voided</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="backup-sales-tab" data-bs-toggle="tab" data-bs-target="#backup-sales" type="button" role="tab" aria-controls="backup-sales" aria-selected="false">Backup Data</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="security-tab" data-bs-toggle="tab" data-bs-target="#security" type="button" role="tab" aria-controls="security" aria-selected="false">Security</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settings" type="button" role="tab" aria-controls="settings" aria-selected="false">Settings</button>
+            </li>
+                    </ul>
+    </div>
+
+    <!-- Admin Main Content -->
+    <div class="container mt-3">
+        <div class="tab-content" id="advancedSettingsPanel">
+            <div class="tab-pane fade show active" id="dashboard" role="tabpanel" aria-labelledby="dashboard-tab">
+                <div class="row">
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Total Items</h5>
+                                <h2 class="text-primary" id="total-items">0</h2>
+                                <p class="card-text text-muted">All inventory records</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <div class="card border-warning">
+                            <div class="card-body">
+                                <h5 class="card-title">Low Stock Items</h5>
+                                <h2 class="text-warning" id="low-stock-count">0</h2>
+                                <p class="card-text text-muted">Stock ≤ 5</p>
+                                <button type="button" class="btn btn-outline-warning btn-sm" id="view-lowstock-btn">View</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <div class="card border-danger">
+                            <div class="card-body">
+                                <h5 class="card-title">Out of Stock</h5>
+                                <h2 class="text-danger" id="out-stock-count">0</h2>
+                                <p class="card-text text-muted">Needs restock</p>
+                                <button type="button" class="btn btn-outline-danger btn-sm" id="view-outstock-btn">View</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <div class="card border-success">
+                            <div class="card-body">
+                                <h5 class="card-title">Top 3 Items</h5>
+                                <div id="top-3-items-display">
+                                    <div class="small text-muted">No data</div>
+                                </div>
+                                <button type="button" class="btn btn-outline-success btn-sm" id="view-top-3-btn">View</button>
+                            </div>
+                        </div>
+                    </div>
+                                                        </div>
+
+                <div class="row mt-4">
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Total Gross Sales</h5>
+                                <h3 class="text-primary" id="total-gross">0</h3>
+                                <p class="card-text text-muted">All-time gross sales</p>
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="view-gross-btn">View</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Total Net Sales</h5>
+                                <h3 class="text-success" id="total-net">0</h3>
+                                <p class="card-text text-muted">Gross minus expenses</p>
+                                <button type="button" class="btn btn-outline-success btn-sm" id="view-net-btn">View</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Total Expenses</h5>
+                                <h3 class="text-danger" id="total-expense">0</h3>
+                                <p class="card-text text-muted">All-time expenses</p>
+                                <button type="button" class="btn btn-outline-danger btn-sm" id="view-expense-btn">View</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Profit / Loss Overview</h5>
+                                <h3 class="text-info" id="ytd-profit">0</h3>
+                                <p class="card-text text-muted">Year-to-date profit</p>
+                                <div class="small">
+                                    <div>Revenue: ₱<span id="ytd-revenue">0</span></div>
+                                    <div>Expenses: ₱<span id="ytd-expense">0</span></div>
+                                    <div>Margin: <span id="ytd-margin">0%</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card dashboard-card-chart">
+                            <div class="card-body">
+                                <h5 class="card-title">Revenue vs Expenses (This Year)</h5>
+                                <canvas id="revenue-expense-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                            </div>
+
+            <div class="tab-pane fade" id="inventory" role="tabpanel" aria-labelledby="inventory-tab">
+                <div class="d-flex justify-content-between align-items-center mb-3 mb-md-4">
+                    <div>
+                        <h3 class="h5 mb-1">Inventory</h3>
+                        <p class="text-muted small mb-0">Manage items, prices, stock, and categories.</p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <!-- Search Bar -->
+                        <div class="input-group" style="width: 300px;">
+                            <span class="input-group-text bg-light border-0">
+                                <i class="fas fa-search text-secondary"></i>
+                            </span>
+                            <input type="text" class="form-control border-0" id="inventory-search" placeholder="Search items...">
+                        </div>
+                        <button onclick="showItemModal()" class="btn btn-primary">Add Item</button>
+                    </div>
+                </div>
+                
+                <div class="table-responsive rounded-3 border-0">
+                    <table class="table table-hover align-middle mb-0" id="inventory-table">
+                        <thead class="small text-uppercase text-secondary">
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Price</th>
+                                <th scope="col">Stock</th>
+                                <th scope="col">Category</th>
+                                <th scope="col" class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="void-item" role="tabpanel" aria-labelledby="void-item-tab">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-3 mb-md-4 gap-2">
+                    <div>
+                        <h3 class="h5 mb-1">Void Item Log</h3>
+                        <p class="text-muted small mb-0">Review items that have been voided by cashiers. Stock is auto-returned to inventory when items are voided.</p>
+                    </div>
+                    <div class="col-12 col-md-4 col-lg-3">
+                        <input type="text" id="void-item-search" class="form-control form-control-sm" placeholder="Search void items...">
+                    </div>
+                </div>
+                <div class="table-responsive rounded-3 border border-secondary border-opacity-25">
+                    <table class="table table-hover align-middle mb-0" id="void-item-table">
+                        <thead class="small text-uppercase text-secondary">
+                            <tr>
+                                <th scope="col">Date / Time</th>
+                                <th scope="col">Name</th>
+                                <th scope="col">Qty</th>
+                                <th scope="col">Category</th>
+                                <th scope="col">Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="suppliers" role="tabpanel" aria-labelledby="suppliers-tab">
+                <div class="d-flex justify-content-between align-items-center mb-3 mb-md-4">
+                    <div>
+                        <h3 class="h5 mb-1">Suppliers</h3>
+                        <p class="text-muted small mb-0">Manage supplier information and contact details.</p>
+                    </div>
+                    <div>
+                        <button onclick="showSupplierModal()" class="btn btn-primary">Add Supplier</button>
+                    </div>
+                </div>
+                <div class="table-responsive rounded-3 border border-secondary border-opacity-25">
+                    <table class="table table-hover align-middle mb-0" id="suppliers-table">
+                        <thead class="small text-uppercase text-secondary">
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Contact</th>
+                                <th scope="col">Phone</th>
+                                <th scope="col">Email</th>
+                                <th scope="col">Address</th>
+                                <th scope="col" class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="sales-journal" role="tabpanel" aria-labelledby="sales-journal-tab">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h3 class="h5 mb-0">Sales Journal</h3>
+                    <div class="text-end">
+                        <div class="small text-muted">Monthly Gross</div>
+                        <div class="fw-semibold">₱ <span id="monthly-gross">0</span></div>
+                    </div>
+                </div>
+                <select id="sales-month">
+                    <option value="01">January</option>
+                    <option value="02">February</option>
+                    <option value="03">March</option>
+                    <option value="04">April</option>
+                    <option value="05">May</option>
+                    <option value="06">June</option>
+                    <option value="07">July</option>
+                    <option value="08">August</option>
+                    <option value="09">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                </select>
+                <div class="table-responsive mt-2">
+                    <table class="table" id="sales-journal-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Table Time Sales</th>
+                                <th>Food & Drinks Sales</th>
+                                <th>Gross Sales</th>
+                                <th>View</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="expense-journal" role="tabpanel" aria-labelledby="expense-journal-tab">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h3 class="h5 mb-0">Expense Journal</h3>
+                    <div class="text-end">
+                        <div class="small text-muted">Monthly Expenses</div>
+                        <div class="fw-semibold">₱ <span id="monthly-expenses">0</span></div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table" id="expense-journal-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Cash</th>
+                                <th>GCash</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="general-journal" role="tabpanel" aria-labelledby="general-journal-tab">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h3 class="h5 mb-0">General Journal</h3>
+                    <div class="text-end">
+                        <div class="small text-muted">Annual Net Sales</div>
+                        <div class="fw-semibold">₱ <span id="annual-net">0</span></div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table" id="general-journal-table">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Gross Sales</th>
+                                <th>Expenses</th>
+                                <th>Net Sales</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="top-selling" role="tabpanel" aria-labelledby="top-selling-tab">
+                <div class="d-flex justify-content-between align-items-center mb-3 mb-md-4">
+                    <div>
+                        <h3 class="h5 mb-1">Top Selling Items</h3>
+                        <p class="text-muted small mb-0">View your best-selling products and performance metrics.</p>
+                    </div>
+                    <div>
+                        <button onclick="loadTopSellingItems()" class="btn btn-primary btn-sm">
+                            <i class="fas fa-sync-alt me-1"></i> Refresh
+                        </button>
+                        <button onclick="exportTopSellingItems()" class="btn btn-success btn-sm ms-2">
+                            <i class="fas fa-download me-1"></i> Export
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Date Range Filter -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small">From Date</label>
+                        <input type="date" class="form-control form-control-sm" id="top-selling-from-date">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">To Date</label>
+                        <input type="date" class="form-control form-control-sm" id="top-selling-to-date">
+                    </div>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="row mb-4">
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <div class="card border-primary">
+                            <div class="card-body text-center">
+                                <h5 class="card-title small text-primary">Total Items Sold</h5>
+                                <h3 class="text-primary mb-0" id="top-items-total-quantity">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <div class="card border-success">
+                            <div class="card-body text-center">
+                                <h5 class="card-title small text-success">Total Revenue</h5>
+                                <h3 class="text-success mb-0" id="top-items-total-revenue">₱0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <div class="card border-info">
+                            <div class="card-body text-center">
+                                <h5 class="card-title small text-info">Unique Items</h5>
+                                <h3 class="text-info mb-0" id="top-items-unique-count">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <div class="card border-warning">
+                            <div class="card-body text-center">
+                                <h5 class="card-title small text-warning">Avg. Price</h5>
+                                <h3 class="text-warning mb-0" id="top-items-avg-price">₱0</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Top Selling Items Table -->
+                <div class="card dashboard-card-top-selling">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="card-title mb-0">Best Selling Products</h5>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-primary active" onclick="sortTopItems('quantity')" id="sort-by-quantity">By Quantity</button>
+                                <button type="button" class="btn btn-outline-primary" onclick="sortTopItems('revenue')" id="sort-by-revenue">By Revenue</button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="top-selling-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Item Name</th>
+                                        <th>Category</th>
+                                        <th>Price</th>
+                                        <th>Quantity Sold</th>
+                                        <th>Total Revenue</th>
+                                        <th>% of Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted">
+                                            <i class="fas fa-chart-line fa-2x mb-2"></i>
+                                            <div>Loading top selling items...</div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="audit-logs" role="tabpanel" aria-labelledby="audit-logs-tab">
+                <div class="d-flex justify-content-between align-items-center mb-3 mb-md-4">
+                    <div>
+                        <h3 class="h5 mb-1">Audit Logs</h3>
+                        <p class="text-muted small mb-0">View system activity and audit trail.</p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <!-- Search Bar -->
+                        <div class="input-group" style="width: 300px;">
+                            <span class="input-group-text bg-light border-0">
+                                <i class="fas fa-search text-secondary"></i>
+                            </span>
+                            <input type="text" class="form-control border-0" id="audit-search" placeholder="Search logs...">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table" id="audit-logs-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="backup-sales" role="tabpanel" aria-labelledby="backup-sales-tab">
+                <h3>Backup & Restore</h3>
+                
+                <div class="text-center mb-4">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="p-4 border rounded bg-light">
+                                <h4 class="mb-3">☁️ Cloud Backup</h4>
+                                <p class="text-muted mb-4">Save your data to connected cloud storage</p>
+                                <button type="button" class="btn btn-primary btn-lg" id="backup-to-cloud-btn" disabled>
+                                    Cloud Backup
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="p-4 border rounded bg-light">
+                                <h4 class="mb-3">💾 Local Backup</h4>
+                                <p class="text-muted mb-4">Download backup file to your device</p>
+                                <button type="button" class="btn btn-info btn-lg" id="create-backup-btn">
+                                    Local Backup
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="p-4 border rounded bg-light">
+                                <h4 class="mb-3">♻️ Restore Data</h4>
+                                <p class="text-muted mb-4">Load your data from a backup file</p>
+                                <div class="mb-3">
+                                    <input type="file" class="form-control" id="restore-file-input" accept=".json" placeholder="Choose backup file">
+                                </div>
+                                <button type="button" class="btn btn-success btn-lg" id="restore-backup-btn">
+                                    Restore Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info text-center" id="backup-info">
+                    <strong>💡 Tip:</strong> Create regular backups to protect your business data from device issues or browser problems.
+                </div>
+
+                <h4>☁️ Cloud Storage Connection</h4>
+                <div class="text-center mb-4">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="p-4 border rounded bg-light h-100">
+                                <h4 class="mb-3">🔗 Connect Cloud Storage</h4>
+                                <p class="text-muted mb-4">Connect your Google Drive or other cloud storage for automatic backups</p>
+                                <select class="form-select mb-3" id="cloud-provider-select">
+                                    <option value="">Choose Cloud Provider</option>
+                                    <option value="googledrive">📁 Google Drive</option>
+                                    <option value="dropbox">📦 Dropbox</option>
+                                    <option value="onedrive">☁️ OneDrive</option>
+                                    <option value="googcloud">🌐 Google Cloud</option>
+                                </select>
+                                <button type="button" class="btn btn-info btn-lg" id="connect-cloud-btn">
+                                    Connect Cloud
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="p-4 border rounded bg-light h-100">
+                                <h4 class="mb-3">☁️ Cloud Status</h4>
+                                <p class="text-muted mb-4">View your cloud storage connection status</p>
+                                <div id="cloud-status" class="mb-3">
+                                    <span class="badge bg-secondary">Not Connected</span>
+                                </div>
+                                <div id="auto-backup-protection" class="mb-3" style="display: none;">
+                                    <div class="alert alert-success py-2">
+                                        <strong>🛡️ Auto-Backup Protection Active</strong>
+                                        <div class="small mt-1">
+                                            Your data is automatically protected against loss
+                                        </div>
+                                    </div>
+                                </div>
+                                                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="security" role="tabpanel" aria-labelledby="security-tab">
+                <h3 class="text-primary">🔒 Security Settings</h3>
+                <div class="row">
+                    <!-- Password Security -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0">🔐 Password Security</h5>
+                            </div>
+                            <div class="card-body">
+                                <!-- Admin Password -->
+                                <div class="mb-4">
+                                    <h6 class="fw-bold text-primary">Admin Account</h6>
+                                    <div class="admin-form-grid admin-form-grid-2 mb-3">
+                                        <div>
+                                            <label for="admin-current-password" class="form-label small fw-semibold text-dark">Current Password</label>
+                                            <input type="password" class="form-control form-control-sm" id="admin-current-password" autocomplete="current-password">
+                                        </div>
+                                        <div>
+                                            <label for="admin-new-password" class="form-label small fw-semibold text-dark">New Password</label>
+                                            <input type="password" class="form-control form-control-sm" id="admin-new-password" autocomplete="new-password">
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="admin-confirm-password" class="form-label small fw-semibold text-dark">Confirm New Password</label>
+                                        <input type="password" class="form-control form-control-sm" id="admin-confirm-password" autocomplete="new-password">
+                                    </div>
+                                    <button type="button" class="btn btn-primary btn-sm" id="change-admin-password-btn">
+                                        🔑 Change Admin Password
+                                    </button>
+                                    <div id="admin-password-status" class="small mt-2"></div>
+                                </div>
+
+                                <!-- Cashier Password -->
+                                <div class="mb-3">
+                                    <h6 class="fw-bold text-primary">Cashier Account</h6>
+                                    <p class="small text-muted mb-2">Only admin can change cashier password</p>
+                                    <div class="admin-form-grid admin-form-grid-2 mb-3">
+                                        <div>
+                                            <label for="cashier-new-password" class="form-label small fw-semibold text-dark">New Cashier Password</label>
+                                            <input type="password" class="form-control form-control-sm" id="cashier-new-password" autocomplete="new-password">
+                                        </div>
+                                        <div>
+                                            <label for="cashier-confirm-password" class="form-label small fw-semibold text-dark">Confirm New Password</label>
+                                            <input type="password" class="form-control form-control-sm" id="cashier-confirm-password" autocomplete="new-password">
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-primary btn-sm" id="change-cashier-password-btn">
+                                        🛡️ Change Cashier Password
+                                    </button>
+                                    <div id="cashier-password-status" class="small mt-2"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Session Security -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0">⏰ Session Security</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-4">
+                                    <h6 class="fw-bold text-primary">Session Management</h6>
+                                    <div class="mb-3">
+                                        <label for="session-timeout" class="form-label small fw-semibold text-dark">Auto-logout Timeout (minutes)</label>
+                                        <select class="form-select form-select-sm" id="session-timeout">
+                                            <option value="15">15 minutes</option>
+                                            <option value="30" selected>30 minutes</option>
+                                            <option value="60">1 hour</option>
+                                            <option value="120">2 hours</option>
+                                            <option value="240">4 hours</option>
+                                            <option value="480">8 hours</option>
+                                            <option value="0">Never (Not Recommended)</option>
+                                        </select>
+                                        <small class="text-muted">Users will be automatically logged out after inactivity</small>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="max-login-attempts" class="form-label small fw-semibold text-dark">Max Login Attempts</label>
+                                        <select class="form-select form-select-sm" id="max-login-attempts">
+                                            <option value="3">3 attempts</option>
+                                            <option value="5" selected>5 attempts</option>
+                                            <option value="10">10 attempts</option>
+                                            <option value="0">Unlimited</option>
+                                        </select>
+                                        <small class="text-muted">Account will be locked after failed attempts</small>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <h6 class="fw-bold text-primary">Active Sessions</h6>
+                                    <div id="active-sessions-list" class="border rounded p-2 bg-light" style="max-height: 150px; overflow-y: auto;">
+                                        <div class="text-center text-muted small">
+                                            <div class="spinner-border spinner-border-sm" role="status"></div>
+                                            <div>Loading active sessions...</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-primary btn-sm mt-2" id="refresh-sessions-btn">
+                                        🔄 Refresh Sessions
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Access Control -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0">🛡️ Access Control</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-4">
+                                    <h6 class="fw-bold text-primary">Feature Restrictions</h6>
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="allow-cashier-void" checked>
+                                        <label class="form-check-label text-dark" for="allow-cashier-void">
+                                            Allow Cashier to Void Items
+                                        </label>
+                                    </div>
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="allow-cashier-expenses" checked>
+                                        <label class="form-check-label text-dark" for="allow-cashier-expenses">
+                                            Allow Cashier to Add Expenses
+                                        </label>
+                                    </div>
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="allow-cashier-discount" checked>
+                                        <label class="form-check-label text-dark" for="allow-cashier-discount">
+                                            Allow Cashier to Apply Discounts
+                                        </label>
+                                    </div>
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="allow-cashier-reports">
+                                        <label class="form-check-label text-dark" for="allow-cashier-reports">
+                                            Allow Cashier to View Reports
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <h6 class="fw-bold text-primary">IP Restrictions</h6>
+                                    <div class="mb-2">
+                                        <label for="allowed-ips" class="form-label small fw-semibold text-dark">Allowed IP Addresses (one per line)</label>
+                                        <textarea class="form-control form-control-sm" id="allowed-ips" rows="3" placeholder="192.168.1.100&#10;10.0.0.50&#10;127.0.0.1"></textarea>
+                                        <small class="text-muted">Leave empty to allow all IPs</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Security -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0">🔒 Data Security</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-4">
+                                    <h6 class="fw-bold text-primary">Data Protection</h6>
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="encrypt-local-data" checked>
+                                        <label class="form-check-label text-dark" for="encrypt-local-data">
+                                            Encrypt Local Database
+                                        </label>
+                                    </div>
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="auto-backup" checked>
+                                        <label class="form-check-label text-dark" for="auto-backup">
+                                            Enable Automatic Backups
+                                        </label>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label for="backup-frequency" class="form-label small fw-semibold text-dark">Backup Frequency</label>
+                                        <select class="form-select form-select-sm" id="backup-frequency">
+                                            <option value="daily">Daily</option>
+                                            <option value="weekly" selected>Weekly</option>
+                                            <option value="monthly">Monthly</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <h6 class="fw-bold text-primary">Audit Trail</h6>
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="detailed-audit" checked>
+                                        <label class="form-check-label text-dark" for="detailed-audit">
+                                            Enable Detailed Audit Logging
+                                        </label>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label for="audit-retention" class="form-label small fw-semibold text-dark">Audit Log Retention (days)</label>
+                                        <select class="form-select form-select-sm" id="audit-retention">
+                                            <option value="30">30 days</option>
+                                            <option value="90" selected>90 days</option>
+                                            <option value="180">180 days</option>
+                                            <option value="365">1 year</option>
+                                            <option value="0">Forever</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Actions -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0">⚡ Security Actions</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <div class="d-grid">
+                                            <button type="button" class="btn btn-primary" id="save-security-settings-btn">
+                                                💾 Save all security configuration changes
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <div class="d-grid">
+                                            <button type="button" class="btn btn-primary" id="test-security-btn">
+                                                🧪 Run security tests and checks
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <div class="d-grid">
+                                            <button type="button" class="btn btn-primary" id="reset-security-btn">
+                                                🔄 Reset all security settings to defaults
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-3">
+                                    <div class="col-md-6">
+                                        <div class="d-grid">
+                                            <button type="button" class="btn btn-primary" id="lock-all-sessions-btn">
+                                                🔒 Force all users to logout immediately
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="d-grid">
+                                            <button type="button" class="btn btn-primary" id="security-report-btn">
+                                                📊 Export security settings and audit data
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Status -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0">📊 Security Status</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row" id="security-status-grid">
+                                    <div class="col-md-3 mb-3">
+                                        <div class="text-center">
+                                            <div class="security-status-item">
+                                                <div class="security-status-icon text-primary">
+                                                    <i class="fas fa-shield-alt fa-2x"></i>
+                                                </div>
+                                                <h6 class="mt-2 text-primary">Password Strength</h6>
+                                                <div class="security-status-value text-dark fw-bold" id="password-strength-status">Strong</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <div class="text-center">
+                                            <div class="security-status-item">
+                                                <div class="security-status-icon text-primary">
+                                                    <i class="fas fa-clock fa-2x"></i>
+                                                </div>
+                                                <h6 class="mt-2 text-primary">Session Security</h6>
+                                                <div class="security-status-value text-dark fw-bold" id="session-security-status">Strong</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <div class="text-center">
+                                            <div class="security-status-item">
+                                                <div class="security-status-icon text-primary">
+                                                    <i class="fas fa-lock fa-2x"></i>
+                                                </div>
+                                                <h6 class="mt-2 text-primary">Data Encryption</h6>
+                                                <div class="security-status-value text-dark fw-bold" id="encryption-status">Enabled</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <div class="text-center">
+                                            <div class="security-status-item">
+                                                <div class="security-status-icon text-primary">
+                                                    <i class="fas fa-user-shield fa-2x"></i>
+                                                </div>
+                                                <h6 class="mt-2 text-primary">Access Control</h6>
+                                                <div class="security-status-value text-dark fw-bold" id="access-control-status">Moderate</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="settings" role="tabpanel" aria-labelledby="settings-tab">
+                <h3 class="text-primary">Advanced Settings Features</h3>
+                <div class="row justify-content-center">
+                    <div class="col-12 col-lg-8">
+                        <form id="settings-form">
+                            <div class="admin-settings-grid">
+                            <!-- System Settings -->
+                            <div class="admin-settings-section">
+                                <h5 class="h6 mb-3 text-primary">System Settings</h5>
+                                <div class="admin-form-grid admin-form-grid-2 mb-3">
+                                    <div>
+                                        <label for="system-timezone" class="form-label small fw-semibold text-dark">System Timezone</label>
+                                        <select class="form-select form-select-sm" id="system-timezone">
+                                            <option value="UTC">UTC</option>
+                                            <option value="Asia/Manila">Asia/Manila</option>
+                                            <option value="America/New_York">America/New_York</option>
+                                            <option value="Europe/London">Europe/London</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="system-currency" class="form-label small fw-semibold text-dark">Currency Symbol</label>
+                                        <input type="text" class="form-control form-control-sm" id="system-currency" value="₱" maxlength="3">
+                                    </div>
+                                </div>
+                                <div class="admin-form-grid admin-form-grid-2 mb-3">
+                                    <div>
+                                        <label for="decimal-places" class="form-label small fw-semibold text-dark">Decimal Places</label>
+                                        <select class="form-select form-select-sm" id="decimal-places">
+                                            <option value="0">0</option>
+                                            <option value="2" selected>2</option>
+                                            <option value="3">3</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="date-format" class="form-label small fw-semibold text-dark">Date Format</label>
+                                        <select class="form-select form-select-sm" id="date-format">
+                                            <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                                            <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                                            <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Display Settings -->
+                            <div class="admin-settings-section">
+                                <h5 class="h6 mb-3 text-primary">Display Settings</h5>
+                                <div class="mb-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="show-inventory-images" checked>
+                                        <label class="form-check-label text-dark" for="show-inventory-images">
+                                            Show Product Images in Inventory
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable-animations" checked>
+                                        <label class="form-check-label text-dark" for="enable-animations">
+                                            Enable UI Animations
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="show-notifications" checked>
+                                        <label class="form-check-label text-dark" for="show-notifications">
+                                            Show System Notifications
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="admin-form-grid admin-form-grid-2 mb-3">
+                                    <div>
+                                        <label for="items-per-page" class="form-label small fw-semibold text-dark">Items Per Page</label>
+                                        <select class="form-select form-select-sm" id="items-per-page">
+                                            <option value="10">10</option>
+                                            <option value="25" selected>25</option>
+                                            <option value="50">50</option>
+                                            <option value="100">100</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="theme-mode" class="form-label small fw-semibold text-dark">Theme Mode</label>
+                                        <select class="form-select form-select-sm" id="theme-mode">
+                                            <option value="light" selected>Light</option>
+                                            <option value="dark">Dark</option>
+                                            <option value="auto">Auto</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Performance Settings -->
+                            <div class="admin-settings-section">
+                                <h5 class="h6 mb-3 text-primary">Performance Settings</h5>
+                                <div class="mb-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable-caching" checked>
+                                        <label class="form-check-label text-dark" for="enable-caching">
+                                            Enable Data Caching
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="admin-form-grid admin-form-grid-2 mb-3">
+                                    <div>
+                                        <label for="cache-size" class="form-label small fw-semibold text-dark">Cache Size (MB)</label>
+                                        <input type="number" class="form-control form-control-sm" id="cache-size" value="50" min="10" max="500">
+                                    </div>
+                                    <div>
+                                        <label for="cleanup-interval" class="form-label small fw-semibold text-dark">Cleanup Interval (hours)</label>
+                                        <select class="form-select form-select-sm" id="cleanup-interval">
+                                            <option value="1">1 Hour</option>
+                                            <option value="6" selected>6 Hours</option>
+                                            <option value="24">24 Hours</option>
+                                            <option value="168">1 Week</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="real-time-updates" checked>
+                                        <label class="form-check-label text-dark" for="real-time-updates">
+                                            Enable Real-time Updates
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Save Button -->
+                            <div class="admin-settings-section">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="small text-muted">
+                                        <span id="settings-last-saved">Last saved: Never</span>
+                                    </div>
+                                    <div>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm me-2" id="reset-settings-btn">Reset to Defaults</button>
+                                        <button type="button" class="btn btn-primary btn-sm" id="save-settings-btn">Save Settings</button>
+                                    </div>
+                                </div>
+                                <div id="settings-status" class="small mt-2" style="display: none;"></div>
+                            </div>
+                        </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Danger Zone -->
+                <div class="admin-settings-grid">
+                    <div class="admin-settings-section">
+                        <h5 class="h6 mb-2 text-danger">Danger Zone</h5>
+                        <p class="small text-muted">This will permanently delete all POS data (inventory, sales, journals, suppliers, audit logs). This action cannot be undone.</p>
+                        <div class="d-flex justify-content-end mt-2">
+                            <button type="button" class="btn btn-outline-danger btn-sm" id="clear-data-btn">Clear All Data</button>
+                        </div>
+                        <div id="clear-data-status" class="small mt-2" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Add/Edit Item -->
+    <div class="modal fade" id="itemModal" tabindex="-1" aria-labelledby="itemModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="itemModalLabel">Add Item</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="item-form">
+                        <div class="mb-3">
+                            <label for="item-name" class="form-label">Name</label>
+                            <input type="text" class="form-control" id="item-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="item-price" class="form-label">Price</label>
+                            <input type="number" class="form-control" id="item-price" step="0.01" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="item-stock" class="form-label">Stock</label>
+                            <input type="number" class="form-control" id="item-stock" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="item-category" class="form-label">Category</label>
+                            <input type="text" class="form-control" id="item-category" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="item-image" class="form-label">Image (Optional)</label>
+                            <input type="file" class="form-control" id="item-image" accept="image/*">
+                            <div class="mt-2 text-center">
+                                <img id="image-preview" style="max-width: 220px; max-height: 220px; display: none; margin: 0 auto; border-radius: 12px; border: 1px solid #ddd; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Add/Edit Supplier -->
+    <div class="modal fade" id="supplierModal" tabindex="-1" aria-labelledby="supplierModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="supplierModalLabel">Add Supplier</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="supplier-form">
+                        <div class="mb-3">
+                            <label for="supplier-name" class="form-label">Name</label>
+                            <input type="text" class="form-control" id="supplier-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="supplier-contact" class="form-label">Contact Person</label>
+                            <input type="text" class="form-control" id="supplier-contact">
+                        </div>
+                        <div class="mb-3">
+                            <label for="supplier-phone" class="form-label">Phone</label>
+                            <input type="text" class="form-control" id="supplier-phone">
+                        </div>
+                        <div class="mb-3">
+                            <label for="supplier-email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="supplier-email">
+                        </div>
+                        <div class="mb-3">
+                            <label for="supplier-address" class="form-label">Address</label>
+                            <textarea class="form-control" id="supplier-address" rows="2"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="supplier-notes" class="form-label">Notes</label>
+                            <textarea class="form-control" id="supplier-notes" rows="2"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Supplier</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="salesDetailsModal" tabindex="-1" aria-labelledby="salesDetailsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="salesDetailsModalLabel">Sales Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="sales-details-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Category</th>
+                                    <th>Price</th>
+                                    <th>Qty</th>
+                                    <th>Line Total</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="mt-3 text-end">
+                        <strong>Total for this date: ₱<span id="sales-details-total">0</span></strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="security-system.js"></script>
+    <script src="secure-auth.js"></script>
+    <script src="access-control.js"></script>
+    <script src="db.js"></script>
+    <script src="hardware.js"></script>
+    <script src="admin.js"></script>
+    <script src="debug-errors.js"></script>
+    <script src="cloud-storage.js"></script>
+    <script src="premium-functions.js"></script>
+    <script src="admin-premium-functions.js"></script>
+    <script src="admin-premium-handlers.js"></script>
+    <script src="admin-settings.js"></script>
+</body>
+</html>
